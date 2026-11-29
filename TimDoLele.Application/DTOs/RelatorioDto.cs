@@ -23,5 +23,17 @@ namespace TimDoLele.Application.DTOs
         public List<FormaPagamentoRelatorioDto> FormasPagamento { get; set; } = new();
 
         public ResumoRelatorioDto Resumo { get; set; } = new();
+
+        // Cancelamentos do período
+        public decimal ValorCancelado { get; set; }
+
+        public List<MotivoCancelamentoRelatorioDto> MotivosCancelamento { get; set; } = new();
+    }
+
+    public class MotivoCancelamentoRelatorioDto
+    {
+        public string Motivo { get; set; } = string.Empty;
+
+        public int Quantidade { get; set; }
     }
 }

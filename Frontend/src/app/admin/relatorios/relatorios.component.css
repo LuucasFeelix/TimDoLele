@@ -106,7 +106,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 22px;
   margin-bottom: 28px;
 }
@@ -144,6 +144,15 @@
 .icon.pickup {
   background: #dcfce7;
 }
+
+.icon.canceled {
+  background: #fee2e2;
+}
+
+.stat-card strong.danger {
+  color: #dc2626;
+}
+
 
 .stat-card span {
   color: #444;
@@ -399,6 +408,11 @@
 }
 
 @media (max-width: 1500px) {
+  /* 5 cards não cabem numa linha em tela menor */
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .donut {
     width: 200px;
     height: 200px;

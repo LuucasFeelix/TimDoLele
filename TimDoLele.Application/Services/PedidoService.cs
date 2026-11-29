@@ -1304,6 +1304,30 @@ namespace TimDoLele.Application.Services
             linha += 2;
 
             // ---------- POR DIA ----------
+            // ---------- CANCELAMENTOS ----------
+            if (relatorio.MotivosCancelamento.Count > 0)
+            {
+                linha = TituloSecao(aba, linha, "CANCELAMENTOS", ultimaColuna, amarelo);
+
+                Cabecalho(aba, linha, cinza, "Motivo", "Pedidos");
+                linha++;
+
+                var inicioMotivos = linha;
+
+                foreach (var motivo in relatorio.MotivosCancelamento)
+                {
+                    aba.Cell(linha, 1).Value = motivo.Motivo;
+                    aba.Cell(linha, 2).Value = motivo.Quantidade;
+                    linha++;
+                }
+
+                LinhaTotal(aba, linha, 2);
+                aba.Cell(linha, 1).Value = $"TOTAL (valor cancelado: {TextoHelper.FormatarDinheiro(relatorio.ValorCancelado)})";
+                aba.Cell(linha, 2).FormulaA1 = $"SUM(B{inicioMotivos}:B{linha - 1})";
+                Bordas(aba.Range(inicioMotivos - 1, 1, linha, 2));
+                linha += 2;
+            }
+
             linha = TituloSecao(aba, linha, "VALORES POR DIA", ultimaColuna, amarelo);
 
             var cabecalhoDia = new List<string> { "Data", "Pedidos" };
@@ -1455,6 +1479,26 @@ namespace TimDoLele.Application.Services
                         StatusPedido.Cancelado
                 );
 
+            // Cancelamentos: valor perdido e motivos (do mais comum ao menos)
+            var cancelados =
+                pedidos
+                    .Where(p => p.Status == StatusPedido.Cancelado)
+                    .ToList();
+
+            var motivosCancelamento =
+                cancelados
+                    .GroupBy(p =>
+                        string.IsNullOrWhiteSpace(p.MotivoCancelamento)
+                            ? "Sem motivo informado"
+                            : p.MotivoCancelamento)
+                    .Select(g => new MotivoCancelamentoRelatorioDto
+                    {
+                        Motivo = g.Key,
+                        Quantidade = g.Count()
+                    })
+                    .OrderByDescending(m => m.Quantidade)
+                    .ToList();
+
             var faturamento =
                 pedidos
                     .Where(
@@ -1594,6 +1638,12 @@ namespace TimDoLele.Application.Services
 
                 FormasPagamento =
                     formasPagamento,
+
+                ValorCancelado =
+                    cancelados.Sum(p => p.Total),
+
+                MotivosCancelamento =
+                    motivosCancelamento,
 
                 Resumo =
                     new ResumoRelatorioDto
