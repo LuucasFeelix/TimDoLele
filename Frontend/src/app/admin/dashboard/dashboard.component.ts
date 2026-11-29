@@ -9,11 +9,13 @@ import { NotificacaoSignalrService } from '../../core/services/notificacao-signa
 import { DinheiroPipe } from '../../shared/pipes/dinheiro.pipe';
 import { WhatsappService } from '../../core/services/whatsapp.service';
 import { MOTIVOS_CANCELAMENTO } from '../../core/utils/cancelamento.utils';
+import { ConfiguracaoLojaService } from '../../core/services/configuracao-loja.service';
 
 // Status do backend (StatusPedido)
 const STATUS_EM_PREPARO = 1;
 const STATUS_SAIU_PARA_ENTREGA = 2;
 const STATUS_ENTREGUE = 3;
+const STATUS_AGUARDANDO_ENTREGADOR = 7;
 
 @Component({
   selector: 'app-dashboard',
@@ -38,12 +40,14 @@ export class Dashboard implements OnInit, OnDestroy {
 
   // Cards do topo (contagens certas, vindas do /api/pedidos/dashboard)
   pedidosHoje = 0;
-  totalPendentes = 0;
   totalEmPreparo = 0;
 
-  // Blocos (mais antigos primeiro: são os que precisam de atenção)
+  // Blocos:
+  // - Em preparo: mais recente primeiro (o que acabou de chegar fica no topo)
+  // - Retirada / Entrega: mais antigo primeiro (mostra quem está esperando há mais tempo)
   pedidosEmPreparo: any[] = [];
   pedidosRetirada: any[] = [];
+  pedidosAguardando: any[] = [];
   pedidosEntrega: any[] = [];
 
   loading = false;
@@ -59,6 +63,18 @@ export class Dashboard implements OnInit, OnDestroy {
   // Segurança: recarrega a cada 1 minuto caso algum aviso se perca
   private intervalo: ReturnType<typeof setInterval> | null = null;
 
+  // ===== ATRASO =====
+  // Prazos de Admin > Configurações (minutos). Passou do máximo = atrasado.
+  private configuracaoLojaService = inject(ConfiguracaoLojaService);
+
+  private prazoEntregaMax = 0;
+  private prazoRetiradaMax = 0;
+
+  // Hora usada para calcular "há X min" (atualiza a cada 30 s)
+  agora = Date.now();
+
+  private relogio: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     private pedidoService: PedidoService,
     private cdr: ChangeDetectorRef
@@ -66,6 +82,13 @@ export class Dashboard implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.carregarPedidos();
+
+    this.carregarPrazos();
+
+    this.relogio = setInterval(() => {
+      this.agora = Date.now();
+      this.cdr.detectChanges();
+    }, 30000);
 
     this.escutarTempoReal();
 
@@ -81,6 +104,81 @@ export class Dashboard implements OnInit, OnDestroy {
     if (this.intervalo) {
       clearInterval(this.intervalo);
     }
+
+    if (this.relogio) {
+      clearInterval(this.relogio);
+    }
+  }
+
+  private carregarPrazos(): void {
+    this.configuracaoLojaService.obterConfiguracoes().subscribe({
+      next: config => {
+        this.prazoEntregaMax = config.prazoEntregaMax ?? 0;
+        this.prazoRetiradaMax = config.prazoRetiradaMax ?? 0;
+        this.cdr.detectChanges();
+      },
+      error: err => console.error('Erro ao carregar prazos:', err)
+    });
+  }
+
+  // =====================================================
+  // ATRASO (cor do card)
+  // =====================================================
+
+  minutosDesde(pedido: any): number {
+    return Math.max(
+      Math.floor((this.agora - new Date(pedido.dataHora).getTime()) / 60000),
+      0
+    );
+  }
+
+  // 'ok' | 'atencao' (perto do prazo) | 'atrasado' (passou do prazo máximo)
+  situacaoTempo(pedido: any): string {
+    const prazo = pedido.tipoEntrega === 'Delivery'
+      ? this.prazoEntregaMax
+      : this.prazoRetiradaMax;
+
+    if (!prazo) {
+      return 'ok';
+    }
+
+    const minutos = this.minutosDesde(pedido);
+
+    if (minutos > prazo) {
+      return 'atrasado';
+    }
+
+    // Faltando 10 min (ou menos) para o prazo
+    if (minutos >= prazo - 10) {
+      return 'atencao';
+    }
+
+    return 'ok';
+  }
+
+  // "há 8 min" / "há 1h05"
+  textoTempo(pedido: any): string {
+    return `há ${this.formatarMinutos(this.minutosDesde(pedido))}`;
+  }
+
+  // Quanto passou do prazo máximo: "15 min" / "1h05"
+  textoAtraso(pedido: any): string {
+    const prazo = pedido.tipoEntrega === 'Delivery'
+      ? this.prazoEntregaMax
+      : this.prazoRetiradaMax;
+
+    return this.formatarMinutos(Math.max(this.minutosDesde(pedido) - prazo, 0));
+  }
+
+  private formatarMinutos(minutos: number): string {
+    if (minutos < 60) {
+      return `${minutos} min`;
+    }
+
+    const horas = Math.floor(minutos / 60);
+    const resto = String(minutos % 60).padStart(2, '0');
+
+    return `${horas}h${resto}`;
   }
 
   // Pedido novo ou status alterado (em qualquer tela): recarrega na hora.
@@ -105,14 +203,16 @@ export class Dashboard implements OnInit, OnDestroy {
     forkJoin({
       resumo: this.pedidoService.getDashboard(),
       emPreparo: this.pedidoService.getPedidosPorStatus(STATUS_EM_PREPARO),
-      saiu: this.pedidoService.getPedidosPorStatus(STATUS_SAIU_PARA_ENTREGA)
+      saiu: this.pedidoService.getPedidosPorStatus(STATUS_SAIU_PARA_ENTREGA),
+      aguardando: this.pedidoService.getPedidosPorStatus(STATUS_AGUARDANDO_ENTREGADOR)
     }).subscribe({
-      next: ({ resumo, emPreparo, saiu }) => {
+      next: ({ resumo, emPreparo, saiu, aguardando }) => {
         this.pedidosHoje = resumo.quantidadePedidosHoje ?? 0;
-        this.totalPendentes = resumo.pendentes ?? 0;
         this.totalEmPreparo = resumo.emPreparo ?? 0;
 
-        this.pedidosEmPreparo = this.maisAntigosPrimeiro(emPreparo);
+        this.pedidosEmPreparo = this.maisRecentesPrimeiro(emPreparo);
+
+        this.pedidosAguardando = this.maisAntigosPrimeiro(aguardando);
 
         const prontosOuEmRota = this.maisAntigosPrimeiro(saiu);
 
@@ -125,6 +225,7 @@ export class Dashboard implements OnInit, OnDestroy {
         );
 
         this.ultimaAtualizacao = new Date();
+        this.agora = Date.now();
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -134,6 +235,10 @@ export class Dashboard implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private maisRecentesPrimeiro(resposta: any): any[] {
+    return this.maisAntigosPrimeiro(resposta).reverse();
   }
 
   private maisAntigosPrimeiro(resposta: any): any[] {
@@ -148,8 +253,18 @@ export class Dashboard implements OnInit, OnDestroy {
   // AÇÕES DOS BOTÕES
   // =====================================================
 
-  // Em preparo -> Saiu para entrega (delivery) / Pronto para retirada
+  // Em preparo -> Aguardando entregador (entrega) / Pronto para retirada
   marcarPronto(pedido: any): void {
+    this.alterarStatus(
+      pedido,
+      pedido.tipoEntrega === 'Delivery'
+        ? STATUS_AGUARDANDO_ENTREGADOR
+        : STATUS_SAIU_PARA_ENTREGA
+    );
+  }
+
+  // Aguardando entregador -> Saiu para entrega (aqui o cliente é avisado)
+  entregarAoEntregador(pedido: any): void {
     this.alterarStatus(pedido, STATUS_SAIU_PARA_ENTREGA);
   }
 

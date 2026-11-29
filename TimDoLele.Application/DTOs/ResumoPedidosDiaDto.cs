@@ -10,6 +10,9 @@ namespace TimDoLele.Application.DTOs
 
         public int EmPreparo { get; set; }
 
+        // Entrega pronta esperando o entregador
+        public int AguardandoEntregador { get; set; }
+
         // Saiu para entrega (delivery)
         public int Entrega { get; set; }
 

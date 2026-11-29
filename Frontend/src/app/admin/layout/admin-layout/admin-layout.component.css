@@ -37,7 +37,8 @@
   width: 100px;
   height: 100px;
 
-  background: white;
+  /* Sem fundo branco: evita o fio branco nos cantos da logo */
+  background: transparent;
 
   border-radius: 24px;
 

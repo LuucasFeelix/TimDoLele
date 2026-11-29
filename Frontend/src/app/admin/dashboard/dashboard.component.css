@@ -75,7 +75,7 @@
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 24px;
 }
 
@@ -98,6 +98,18 @@
 
 .retirada .column-header {
   background: linear-gradient(90deg, #f0fff4, #ffffff);
+}
+
+.aguardando .column-header {
+  background: linear-gradient(90deg, #f5f3ff, #ffffff);
+}
+
+.aguardando .column-header span {
+  background: #8b5cf6;
+}
+
+.ver-todos.roxo {
+  color: #7c3aed;
 }
 
 .entrega .column-header {
@@ -152,6 +164,61 @@
   color: var(--secondary);
   font-weight: 900;
   font-size: 15px;
+}
+
+/* ===== ATRASO ===== */
+.tempo {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #555;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tempo.atencao {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.tempo.atrasado {
+  background: #dc2626;
+  color: white;
+  animation: piscarAtraso 1.2s ease-in-out infinite;
+}
+
+.tempo-detalhe {
+  display: block;
+  margin-top: 4px;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.tempo-detalhe.tempo-pedido {
+  margin-top: 2px;
+  color: #777;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Card inteiro muda de cor (faixa na esquerda) */
+.pedido-row.row-atencao {
+  background: #fffbeb;
+  box-shadow: inset 4px 0 0 #f59e0b;
+}
+
+.pedido-row.row-atrasado {
+  background: #fef2f2;
+  box-shadow: inset 4px 0 0 #dc2626;
+}
+
+@keyframes piscarAtraso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
 }
 
 .pedido-info {

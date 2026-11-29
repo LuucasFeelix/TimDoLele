@@ -28,22 +28,6 @@
 
 <section class="cards">
   <div class="stat-card card">
-    <div class="icon yellow">🛍️</div>
-    <div>
-      <span>Pedidos Hoje</span>
-      <strong>{{ pedidosHoje }}</strong>
-    </div>
-  </div>
-
-  <div class="stat-card card">
-    <div class="icon red">⏰</div>
-    <div>
-      <span>Pendentes</span>
-      <strong>{{ totalPendentes }}</strong>
-    </div>
-  </div>
-
-  <div class="stat-card card">
     <div class="icon blue">👨‍🍳</div>
     <div>
       <span>Em preparo</span>
@@ -52,10 +36,26 @@
   </div>
 
   <div class="stat-card card">
+    <div class="icon green">🛍️</div>
+    <div>
+      <span>Retirada</span>
+      <strong>{{ pedidosRetirada.length }}</strong>
+    </div>
+  </div>
+
+  <div class="stat-card card">
     <div class="icon purple">🛵</div>
     <div>
-      <span>Saiu entrega</span>
-      <strong>{{ pedidosEntrega.length }}</strong>
+      <span>Entrega</span>
+      <strong>{{ pedidosAguardando.length + pedidosEntrega.length }}</strong>
+    </div>
+  </div>
+
+  <div class="stat-card card">
+    <div class="icon yellow">📋</div>
+    <div>
+      <span>Pedidos Hoje</span>
+      <strong>{{ pedidosHoje }}</strong>
     </div>
   </div>
 </section>
@@ -83,9 +83,26 @@
     <div
       *ngFor="let pedido of pedidosEmPreparo"
       class="pedido-row"
+      [class.row-atencao]="situacaoTempo(pedido) === 'atencao'"
+      [class.row-atrasado]="situacaoTempo(pedido) === 'atrasado'"
     >
       <div class="pedido-code">
         #{{ pedido.codigo }}
+
+        <!-- Tempo desde o pedido (amarelo = perto do prazo, vermelho = atrasado) -->
+        <span class="tempo" [ngClass]="situacaoTempo(pedido)">
+          {{ situacaoTempo(pedido) === 'atrasado' ? '⚠️ ATRASADO' : textoTempo(pedido) }}
+        </span>
+
+        <ng-container *ngIf="situacaoTempo(pedido) === 'atrasado'">
+          <small class="tempo-detalhe">
+            +{{ textoAtraso(pedido) }} de atraso
+          </small>
+
+          <small class="tempo-detalhe tempo-pedido">
+            pedido {{ textoTempo(pedido) }}
+          </small>
+        </ng-container>
       </div>
 
       <div class="pedido-info">
@@ -122,7 +139,7 @@
           atualizandoId === pedido.id
             ? 'Atualizando...'
             : pedido.tipoEntrega === 'Delivery'
-              ? '🛵 Saiu para entrega'
+              ? '⏳ Aguardando entregador'
               : '🛍️ Pronto para retirada'
         }}
       </button>
@@ -175,9 +192,26 @@
     <div
       *ngFor="let pedido of pedidosRetirada"
       class="pedido-row"
+      [class.row-atencao]="situacaoTempo(pedido) === 'atencao'"
+      [class.row-atrasado]="situacaoTempo(pedido) === 'atrasado'"
     >
       <div class="pedido-code">
         #{{ pedido.codigo }}
+
+        <!-- Tempo desde o pedido (amarelo = perto do prazo, vermelho = atrasado) -->
+        <span class="tempo" [ngClass]="situacaoTempo(pedido)">
+          {{ situacaoTempo(pedido) === 'atrasado' ? '⚠️ ATRASADO' : textoTempo(pedido) }}
+        </span>
+
+        <ng-container *ngIf="situacaoTempo(pedido) === 'atrasado'">
+          <small class="tempo-detalhe">
+            +{{ textoAtraso(pedido) }} de atraso
+          </small>
+
+          <small class="tempo-detalhe tempo-pedido">
+            pedido {{ textoTempo(pedido) }}
+          </small>
+        </ng-container>
       </div>
 
       <div class="pedido-info">
@@ -236,6 +270,105 @@
     </a>
   </div>
 
+  <!-- ===== AGUARDANDO ENTREGADOR (só entrega, sem WhatsApp) ===== -->
+  <div class="dashboard-column card aguardando">
+    <header class="column-header">
+      <div>
+        <h2>⏳ Aguardando entregador</h2>
+        <p>Prontos, esperando o entregador buscar</p>
+      </div>
+
+      <span>{{ pedidosAguardando.length }}</span>
+    </header>
+
+    <div *ngIf="pedidosAguardando.length === 0" class="empty">
+      Nenhum pedido esperando entregador.
+    </div>
+
+    <!-- Mostra 2 pedidos; o resto aparece rolando dentro do card -->
+    <div class="lista-pedidos" *ngIf="pedidosAguardando.length > 0">
+
+    <div
+      *ngFor="let pedido of pedidosAguardando"
+      class="pedido-row"
+      [class.row-atencao]="situacaoTempo(pedido) === 'atencao'"
+      [class.row-atrasado]="situacaoTempo(pedido) === 'atrasado'"
+    >
+      <div class="pedido-code">
+        #{{ pedido.codigo }}
+
+        <!-- Tempo desde o pedido (amarelo = perto do prazo, vermelho = atrasado) -->
+        <span class="tempo" [ngClass]="situacaoTempo(pedido)">
+          {{ situacaoTempo(pedido) === 'atrasado' ? '⚠️ ATRASADO' : textoTempo(pedido) }}
+        </span>
+
+        <ng-container *ngIf="situacaoTempo(pedido) === 'atrasado'">
+          <small class="tempo-detalhe">
+            +{{ textoAtraso(pedido) }} de atraso
+          </small>
+
+          <small class="tempo-detalhe tempo-pedido">
+            pedido {{ textoTempo(pedido) }}
+          </small>
+        </ng-container>
+      </div>
+
+      <div class="pedido-info">
+        <strong>{{ pedido.nomeCliente }}</strong>
+
+        <small>
+          🛵 Delivery • {{ pedido.pixPago ? 'PIX pago ✅' : pedido.formaPagamento }} • {{ formatarHora(pedido.dataHora) }}
+        </small>
+
+        <small *ngIf="pedido.trocoPara" class="troco">
+          💵 Troco para {{ pedido.trocoPara | dinheiro }}
+        </small>
+      </div>
+
+      <div class="pedido-itens">
+        {{ pedido.itens?.length || 0 }} itens
+      </div>
+
+      <div class="pedido-total">
+        {{ pedido.total | dinheiro }}
+      </div>
+
+      <button
+        type="button"
+        class="acao-pedido acao-entrega"
+        (click)="entregarAoEntregador(pedido)"
+        [disabled]="atualizandoId === pedido.id"
+      >
+        {{ atualizandoId === pedido.id ? 'Atualizando...' : '🛵 Saiu para entrega' }}
+      </button>
+
+      <button
+        *ngIf="pedido.whatsappPendentes > 0"
+        type="button"
+        class="acao-pedido acao-whatsapp"
+        (click)="avisarCliente(pedido)"
+      >
+        📲 Avisar cliente
+      </button>
+
+      <!-- Cancelar (pede confirmação antes) -->
+      <button
+        type="button"
+        class="acao-cancelar"
+        (click)="cancelarPedido(pedido)"
+        [disabled]="atualizandoId === pedido.id"
+      >
+        ✕ Cancelar
+      </button>
+    </div>
+
+    </div>
+
+    <a routerLink="/admin/pedidos" class="ver-todos roxo">
+      Ver todos →
+    </a>
+  </div>
+
   <!-- ===== SAIU PARA ENTREGA ===== -->
   <div class="dashboard-column card entrega">
     <header class="column-header">
@@ -257,9 +390,26 @@
     <div
       *ngFor="let pedido of pedidosEntrega"
       class="pedido-row"
+      [class.row-atencao]="situacaoTempo(pedido) === 'atencao'"
+      [class.row-atrasado]="situacaoTempo(pedido) === 'atrasado'"
     >
       <div class="pedido-code">
         #{{ pedido.codigo }}
+
+        <!-- Tempo desde o pedido (amarelo = perto do prazo, vermelho = atrasado) -->
+        <span class="tempo" [ngClass]="situacaoTempo(pedido)">
+          {{ situacaoTempo(pedido) === 'atrasado' ? '⚠️ ATRASADO' : textoTempo(pedido) }}
+        </span>
+
+        <ng-container *ngIf="situacaoTempo(pedido) === 'atrasado'">
+          <small class="tempo-detalhe">
+            +{{ textoAtraso(pedido) }} de atraso
+          </small>
+
+          <small class="tempo-detalhe tempo-pedido">
+            pedido {{ textoTempo(pedido) }}
+          </small>
+        </ng-container>
       </div>
 
       <div class="pedido-info">

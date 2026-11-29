@@ -410,6 +410,7 @@ namespace TimDoLele.Application.Services
                 Todos = grupos.Sum(g => g.Quantidade),
                 Pendentes = Contar(StatusPedido.Pendente),
                 EmPreparo = Contar(StatusPedido.EmPreparo),
+                AguardandoEntregador = Contar(StatusPedido.AguardandoEntregador),
                 Entrega = Contar(StatusPedido.SaiuParaEntrega, TipoEntrega.Delivery),
                 Retirada = Contar(StatusPedido.SaiuParaEntrega, TipoEntrega.Retirada),
                 Entregues = Contar(StatusPedido.Entregue),
@@ -501,6 +502,9 @@ namespace TimDoLele.Application.Services
 
                 "EmPreparo" =>
                     query.Where(p => p.Status == StatusPedido.EmPreparo),
+
+                "AguardandoEntregador" =>
+                    query.Where(p => p.Status == StatusPedido.AguardandoEntregador),
 
                 "Entrega" =>
                     query.Where(p =>

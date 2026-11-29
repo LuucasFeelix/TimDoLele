@@ -23,7 +23,8 @@
 .logo-box {
   width: 120px;
   height: 120px;
-  background: white;
+  /* Sem fundo branco: evita o fio branco nos cantos da logo */
+  background: transparent;
   border-radius: 24px;
   display: grid;
   place-items: center;

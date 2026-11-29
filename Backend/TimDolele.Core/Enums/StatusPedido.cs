@@ -20,6 +20,10 @@ namespace TimDolele.Core.Enums
 
         // Passou o prazo e o PIX não foi pago.
         // Também fica escondido da loja (não é um "cancelado" de verdade).
-        PagamentoExpirado = 6
+        PagamentoExpirado = 6,
+
+        // Entrega: pronto, esperando o entregador buscar.
+        // (não manda WhatsApp; o cliente é avisado no "Saiu para entrega")
+        AguardandoEntregador = 7
     }
 }

@@ -183,7 +183,22 @@ public class Pedido : BaseEntity
             return;
         }
 
-        if ((int)novoStatus != (int)Status + 1)
+        // Caminhos permitidos:
+        // Pendente -> Em preparo
+        // Em preparo -> Aguardando entregador (só entrega) ou Saiu/Pronto
+        // Aguardando entregador -> Saiu para entrega
+        // Saiu para entrega / Pronto para retirada -> Entregue
+        var permitido = (Status, novoStatus) switch
+        {
+            (StatusPedido.Pendente, StatusPedido.EmPreparo) => true,
+            (StatusPedido.EmPreparo, StatusPedido.AguardandoEntregador) => TipoEntrega == TipoEntrega.Delivery,
+            (StatusPedido.EmPreparo, StatusPedido.SaiuParaEntrega) => true,
+            (StatusPedido.AguardandoEntregador, StatusPedido.SaiuParaEntrega) => true,
+            (StatusPedido.SaiuParaEntrega, StatusPedido.Entregue) => true,
+            _ => false
+        };
+
+        if (!permitido)
         {
             throw new Exception(
                 $"Transição inválida: {Status} → {novoStatus}");
