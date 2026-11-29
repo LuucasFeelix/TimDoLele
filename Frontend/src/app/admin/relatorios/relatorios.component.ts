@@ -190,12 +190,4 @@ export class RelatoriosComponent implements OnInit {
 
     return mapa[nome] ?? nome;
   }
-
-  getMaiorFormaPagamento(): any {
-    if (!this.relatorio?.formasPagamento?.length) {
-      return null;
-    }
-
-    return this.relatorio.formasPagamento[0];
-  }
 }

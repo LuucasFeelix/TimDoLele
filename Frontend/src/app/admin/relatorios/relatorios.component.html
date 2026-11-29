@@ -103,6 +103,16 @@
         </div>
       </div>
 
+      <div class="stat-card card">
+        <div class="icon canceled">❌</div>
+
+        <div>
+          <span>Cancelados</span>
+          <strong class="danger">{{ relatorio.resumo.pedidosCancelados }}</strong>
+          <small>{{ relatorio.resumo.taxaCancelamento }}% do total</small>
+        </div>
+      </div>
+
     </section>
 
     <section class="main-grid">
@@ -197,11 +207,6 @@
 
         <div class="summary-list">
           <div>
-            <span>Total de pedidos</span>
-            <strong>{{ relatorio.resumo.totalPedidos }}</strong>
-          </div>
-
-          <div>
             <span>Pedidos entregues</span>
             <strong>{{ relatorio.resumo.pedidosEntregues }}</strong>
           </div>
@@ -212,20 +217,13 @@
           </div>
 
           <div>
-            <span>Taxa de cancelamento</span>
-            <strong class="danger">
-              {{ relatorio.resumo.taxaCancelamento }}%
-            </strong>
-          </div>
-
-          <div>
             <span>Clientes atendidos</span>
             <strong>{{ relatorio.resumo.clientesAtendidos }}</strong>
           </div>
 
           <div>
-            <span>Pagamento mais usado</span>
-            <strong>{{ traduzirPagamento(getMaiorFormaPagamento()?.nome) }}</strong>
+            <span>Total de pedidos</span>
+            <strong>{{ relatorio.resumo.totalPedidos }}</strong>
           </div>
         </div>
       </div>
