@@ -103,6 +103,7 @@ export class PedidosComponent
     todos: 0,
     pendentes: 0,
     emPreparo: 0,
+    aguardandoEntregador: 0,
     entrega: 0,
     retirada: 0,
     entregues: 0,
@@ -153,6 +154,11 @@ export class PedidosComponent
       label: 'Em preparo',
       valor: 'EmPreparo',
       icone: '👨‍🍳'
+    },
+    {
+      label: 'Aguardando entregador',
+      valor: 'AguardandoEntregador',
+      icone: '⏳'
     },
     {
       label: 'Entrega',
@@ -1409,6 +1415,15 @@ export class PedidosComponent
 
     if (
       pedido.status ===
+      'AguardandoEntregador'
+    ) {
+
+      return 'Aguardando entregador';
+    }
+
+
+    if (
+      pedido.status ===
       'Entregue'
     ) {
 
@@ -1457,6 +1472,15 @@ export class PedidosComponent
     ) {
 
       return 'status-preparo';
+    }
+
+
+    if (
+      pedido.status ===
+      'AguardandoEntregador'
+    ) {
+
+      return 'status-aguardando';
     }
 
 
@@ -1533,7 +1557,17 @@ export class PedidosComponent
 
         ? '🛍️ Pronto para retirada'
 
-        : '🛵 Saiu para entrega';
+        : '⏳ Aguardando entregador';
+    }
+
+
+    if (
+      this.isAguardandoEntregador(
+        pedido
+      )
+    ) {
+
+      return '🛵 Saiu para entrega';
     }
 
 
@@ -1572,6 +1606,20 @@ export class PedidosComponent
 
     if (
       this.isEmPreparo(
+        pedido
+      )
+    ) {
+
+      // Entrega passa por "Aguardando entregador" (7)
+      return pedido.tipoEntrega ===
+        'Retirada'
+        ? 2
+        : 7;
+    }
+
+
+    if (
+      this.isAguardandoEntregador(
         pedido
       )
     ) {
@@ -1697,6 +1745,19 @@ export class PedidosComponent
   }
 
 
+  isAguardandoEntregador(
+    pedido: any
+  ): boolean {
+
+    return (
+      String(
+        pedido?.status
+      ).trim() ===
+      'AguardandoEntregador'
+    );
+  }
+
+
   isSaiuParaEntrega(
     pedido: any
   ): boolean {
@@ -1748,6 +1809,7 @@ export class PedidosComponent
       Todos: this.resumo.todos,
       Pendente: this.resumo.pendentes,
       EmPreparo: this.resumo.emPreparo,
+      AguardandoEntregador: this.resumo.aguardandoEntregador,
       Entrega: this.resumo.entrega,
       Retirada: this.resumo.retirada,
       Entregue: this.resumo.entregues,
